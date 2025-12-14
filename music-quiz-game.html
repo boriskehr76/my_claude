@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Quiz Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .instructions {
+            background: #f0f4ff;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .instructions h2 {
+            color: #764ba2;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+
+        .instructions ul {
+            list-style-position: inside;
+            line-height: 2;
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .timer {
+            background: #ff6b6b;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .score {
+            background: #51cf66;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+        }
+
+        #player {
+            width: 100%;
+            max-width: 640px;
+            height: 360px;
+            margin: 20px auto;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .question {
+            font-size: 1.5em;
+            margin: 20px 0;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .options {
+            display: grid;
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .option {
+            background: #f8f9fa;
+            border: 3px solid transparent;
+            padding: 20px;
+            font-size: 1.2em;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .option:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .option.correct {
+            background: #51cf66;
+            color: white;
+            border-color: #40c057;
+            animation: correctAnswer 0.5s ease;
+        }
+
+        .option.wrong {
+            background: #ff6b6b;
+            color: white;
+            border-color: #fa5252;
+            animation: wrongAnswer 0.5s ease;
+        }
+
+        .option.disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        @keyframes correctAnswer {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes wrongAnswer {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-10px);
+            }
+            75% {
+                transform: translateX(10px);
+            }
+        }
+
+        .final-score {
+            font-size: 3em;
+            color: #667eea;
+            margin: 30px 0;
+            font-weight: bold;
+        }
+
+        .percentage {
+            font-size: 1.5em;
+            color: #764ba2;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            font-size: 1.3em;
+            color: #333;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f0f4ff;
+            border-radius: 15px;
+        }
+
+        .round-info {
+            background: linear-gradient(135deg, #ffd93d 0%, #ff6b6b 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: inline-block;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            #player {
+                height: 250px;
+            }
+
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .option {
+                padding: 15px;
+                font-size: 1.1em;
+            }
+        }
+
+        .emoji {
+            font-size: 4em;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <h1>🎵 Music Quiz Game 🎵</h1>
+            <div class="instructions">
+                <h2>How to Play:</h2>
+                <ul>
+                    <li>🎮 5 rounds with different popular songs</li>
+                    <li>🎵 Listen to 15 seconds of each song</li>
+                    <li>🎤 Guess the correct artist from 3 options</li>
+                    <li>⏱️ You have 20 seconds to answer each question</li>
+                    <li>✅ Get points for correct answers</li>
+                    <li>🏆 Try to get the highest score!</li>
+                </ul>
+            </div>
+            <button class="btn" onclick="startGame()">Start Game</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="screen">
+            <div class="game-info">
+                <div class="score">Score: <span id="score">0</span>/5</div>
+                <div class="timer">Time: <span id="timer">20</span>s</div>
+            </div>
+
+            <div class="round-info" id="round-info">Round 1 of 5</div>
+
+            <div id="player"></div>
+
+            <div class="question">Who is the artist?</div>
+
+            <div class="options" id="options"></div>
+
+            <button class="btn" id="next-btn" onclick="nextRound()" style="display: none;">Next Round</button>
+        </div>
+
+        <!-- Final Screen -->
+        <div id="final-screen" class="screen">
+            <h1>🎉 Game Over! 🎉</h1>
+            <div class="emoji" id="final-emoji">🌟</div>
+            <div class="final-score">
+                <span id="final-score">0</span>/5
+            </div>
+            <div class="percentage" id="percentage">0%</div>
+            <div class="message" id="final-message"></div>
+            <button class="btn" onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+        // Quiz data with YouTube video IDs and timestamps
+        const quizData = [
+            {
+                videoId: 'ZbZSe6N_BXs',
+                startTime: 60,
+                correctAnswer: 'Pharrell Williams',
+                options: ['Bruno Mars', 'Pharrell Williams', 'Justin Timberlake']
+            },
+            {
+                videoId: 'nfWlot6h_JM',
+                startTime: 45,
+                correctAnswer: 'Taylor Swift',
+                options: ['Ariana Grande', 'Katy Perry', 'Taylor Swift']
+            },
+            {
+                videoId: 'ru0K8uYEZWw',
+                startTime: 50,
+                correctAnswer: 'Justin Timberlake',
+                options: ['Justin Timberlake', 'Bruno Mars', 'Pharrell Williams']
+            },
+            {
+                videoId: 'OPf0YbXqDm0',
+                startTime: 55,
+                correctAnswer: 'Bruno Mars',
+                options: ['The Weeknd', 'Bruno Mars', 'Ed Sheeran']
+            },
+            {
+                videoId: 'CevxZvSJLk8',
+                startTime: 40,
+                correctAnswer: 'Katy Perry',
+                options: ['Lady Gaga', 'Katy Perry', 'Taylor Swift']
+            }
+        ];
+
+        let player;
+        let currentRound = 0;
+        let score = 0;
+        let timerInterval;
+        let timeLeft = 20;
+        let answered = false;
+        let videoTimeout;
+
+        // Initialize YouTube Player
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                height: '360',
+                width: '640',
+                videoId: quizData[0].videoId,
+                playerVars: {
+                    'controls': 0,
+                    'disablekb': 1,
+                    'modestbranding': 1,
+                    'rel': 0
+                },
+                events: {
+                    'onReady': onPlayerReady
+                }
+            });
+        }
+
+        function onPlayerReady(event) {
+            console.log('Player ready');
+        }
+
+        function startGame() {
+            currentRound = 0;
+            score = 0;
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            loadRound();
+        }
+
+        function loadRound() {
+            answered = false;
+            timeLeft = 20;
+
+            const round = quizData[currentRound];
+
+            // Update round info
+            document.getElementById('round-info').textContent = `Round ${currentRound + 1} of 5`;
+            document.getElementById('score').textContent = score;
+            document.getElementById('timer').textContent = timeLeft;
+
+            // Load video
+            player.loadVideoById({
+                videoId: round.videoId,
+                startSeconds: round.startTime
+            });
+
+            // Play video after a short delay
+            setTimeout(() => {
+                player.playVideo();
+                player.setVolume(70);
+
+                // Stop video after 15 seconds
+                videoTimeout = setTimeout(() => {
+                    player.pauseVideo();
+                }, 15000);
+            }, 500);
+
+            // Create options
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+
+            round.options.forEach(option => {
+                const button = document.createElement('div');
+                button.className = 'option';
+                button.textContent = option;
+                button.onclick = () => selectAnswer(option, round.correctAnswer);
+                optionsContainer.appendChild(button);
+            });
+
+            // Hide next button
+            document.getElementById('next-btn').style.display = 'none';
+
+            // Start timer
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (!answered) {
+                        timeUp();
+                    }
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(selected, correct) {
+            if (answered) return;
+
+            answered = true;
+            clearInterval(timerInterval);
+            clearTimeout(videoTimeout);
+            player.pauseVideo();
+
+            const options = document.querySelectorAll('.option');
+
+            options.forEach(option => {
+                option.classList.add('disabled');
+
+                if (option.textContent === correct) {
+                    option.classList.add('correct');
+                }
+
+                if (option.textContent === selected && selected !== correct) {
+                    option.classList.add('wrong');
+                }
+            });
+
+            if (selected === correct) {
+                score++;
+                document.getElementById('score').textContent = score;
+            }
+
+            // Show next button
+            setTimeout(() => {
+                if (currentRound < quizData.length - 1) {
+                    document.getElementById('next-btn').style.display = 'inline-block';
+                } else {
+                    setTimeout(showFinalScore, 1500);
+                }
+            }, 1500);
+        }
+
+        function timeUp() {
+            answered = true;
+            clearTimeout(videoTimeout);
+            player.pauseVideo();
+
+            const round = quizData[currentRound];
+            const options = document.querySelectorAll('.option');
+
+            options.forEach(option => {
+                option.classList.add('disabled');
+                if (option.textContent === round.correctAnswer) {
+                    option.classList.add('correct');
+                }
+            });
+
+            setTimeout(() => {
+                if (currentRound < quizData.length - 1) {
+                    document.getElementById('next-btn').style.display = 'inline-block';
+                } else {
+                    setTimeout(showFinalScore, 1500);
+                }
+            }, 1500);
+        }
+
+        function nextRound() {
+            currentRound++;
+            loadRound();
+        }
+
+        function showFinalScore() {
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('final-screen').classList.add('active');
+
+            const percentage = (score / quizData.length) * 100;
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('percentage').textContent = `${percentage}%`;
+
+            let emoji = '🌟';
+            let message = '';
+
+            if (percentage === 100) {
+                emoji = '🏆';
+                message = 'Perfect! You\'re a music master!';
+            } else if (percentage >= 80) {
+                emoji = '🎉';
+                message = 'Awesome! You really know your music!';
+            } else if (percentage >= 60) {
+                emoji = '😊';
+                message = 'Great job! Keep listening to music!';
+            } else if (percentage >= 40) {
+                emoji = '👍';
+                message = 'Good try! Practice makes perfect!';
+            } else {
+                emoji = '💪';
+                message = 'Keep trying! You\'ll get better!';
+            }
+
+            document.getElementById('final-emoji').textContent = emoji;
+            document.getElementById('final-message').textContent = message;
+        }
+
+        function restartGame() {
+            document.getElementById('final-screen').classList.remove('active');
+            document.getElementById('start-screen').classList.add('active');
+            currentRound = 0;
+            score = 0;
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            clearInterval(timerInterval);
+            clearTimeout(videoTimeout);
+        });
+    </script>
+</body>
+</html>
