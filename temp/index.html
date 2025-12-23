@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsiv Bildövning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        .hero {
+            width: 100%;
+            height: 60vh;
+            overflow: hidden;
+        }
+
+        .hero img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .info-box {
+            padding: 2rem;
+            background: #f4f4f4;
+            margin: 2rem;
+            border-radius: 8px;
+        }
+
+        .info-box h2 {
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .current-image {
+            padding: 1rem;
+            background: white;
+            border-left: 4px solid #007bff;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <picture>
+            <!-- Desktop: AVIF först (modernast, minst filstorlek) -->
+            <source 
+                media="(min-width: 1024px)" 
+                srcset="images/hero-desktop.avif" 
+                type="image/avif">
+            
+            <!-- Desktop: WebP som fallback -->
+            <source 
+                media="(min-width: 1024px)" 
+                srcset="images/hero-desktop.webp" 
+                type="image/webp">
+            
+            <!-- Desktop: JPEG som sista fallback -->
+            <source 
+                media="(min-width: 1024px)" 
+                srcset="images/hero-desktop.jpg" 
+                type="image/jpeg">
+
+            <!-- Tablet: AVIF -->
+            <source 
+                media="(min-width: 640px)" 
+                srcset="images/hero-tablet.avif" 
+                type="image/avif">
+            
+            <!-- Tablet: WebP -->
+            <source 
+                media="(min-width: 640px)" 
+                srcset="images/hero-tablet.webp" 
+                type="image/webp">
+            
+            <!-- Tablet: JPEG -->
+            <source 
+                media="(min-width: 640px)" 
+                srcset="images/hero-tablet.jpg" 
+                type="image/jpeg">
+
+            <!-- Mobil: AVIF -->
+            <source 
+                srcset="images/hero-mobile.avif" 
+                type="image/avif">
+            
+            <!-- Mobil: WebP -->
+            <source 
+                srcset="images/hero-mobile.webp" 
+                type="image/webp">
+            
+            <!-- Mobil: JPEG (default fallback för alla) -->
+            <img 
+                src="images/hero-mobile.jpg" 
+                alt="Responsiv hero-bild"
+                loading="lazy">
+        </picture>
+    </div>
+
+    <div class="info-box">
+        <h2>Vilken bild laddas just nu?</h2>
+        <div class="current-image" id="imageInfo">
+            Laddar information...
+        </div>
+    </div>
+
+    <script>
+        // Visa vilken bild som faktiskt laddades
+        window.addEventListener('load', () => {
+            const img = document.querySelector('.hero img');
+            const info = document.getElementById('imageInfo');
+            
+            info.innerHTML = `
+                <strong>Laddad bild:</strong> ${img.currentSrc.split('/').pop()}<br>
+                <strong>Fönsterbredd:</strong> ${window.innerWidth}px<br>
+                <strong>Bildstorlek:</strong> ${img.naturalWidth} × ${img.naturalHeight}px
+            `;
+        });
+
+        // Uppdatera vid resize
+        window.addEventListener('resize', () => {
+            location.reload();
+        });
+    </script>
+</body>
+</html>
