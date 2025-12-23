@@ -20,6 +20,8 @@
             width: 100%;
             height: 60vh;
             overflow: hidden;
+            position: relative;
+            background: #f0f0f0;
         }
 
         .hero img {
@@ -27,6 +29,25 @@
             height: 100%;
             object-fit: cover;
             display: block;
+        }
+
+        .hero.error {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffe6e6;
+            border: 3px dashed #ff4444;
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 2rem;
+            color: #cc0000;
+        }
+
+        .error-message h3 {
+            margin-bottom: 1rem;
+            font-size: 24px;
         }
 
         .info-box {
@@ -47,63 +68,93 @@
             border-left: 4px solid #007bff;
             font-family: monospace;
             font-size: 14px;
+            margin-top: 1rem;
+        }
+
+        .current-image.error {
+            border-left-color: #ff4444;
+            background: #fff5f5;
+        }
+
+        .explanation {
+            background: #e7f3ff;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            font-size: 14px;
+        }
+
+        .missing-files {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+        }
+
+        .missing-files h3 {
+            color: #856404;
+            margin-bottom: 0.5rem;
+        }
+
+        .missing-files ul {
+            margin-left: 1.5rem;
+            color: #856404;
+        }
+
+        .missing-files li {
+            margin: 0.25rem 0;
         }
     </style>
 </head>
 <body>
-    <div class="hero">
+    <div class="hero" id="heroContainer">
         <picture>
-            <!-- Desktop: AVIF först (modernast, minst filstorlek) -->
+            <!-- DESKTOP: Alla format för desktop (≥1024px) -->
             <source 
                 media="(min-width: 1024px)" 
                 srcset="images/hero-desktop.avif" 
                 type="image/avif">
-            
-            <!-- Desktop: WebP som fallback -->
             <source 
                 media="(min-width: 1024px)" 
                 srcset="images/hero-desktop.webp" 
                 type="image/webp">
-            
-            <!-- Desktop: JPEG som sista fallback -->
             <source 
                 media="(min-width: 1024px)" 
                 srcset="images/hero-desktop.jpg" 
                 type="image/jpeg">
 
-            <!-- Tablet: AVIF -->
+            <!-- TABLET: Alla format för tablet (640px-1023px) -->
             <source 
                 media="(min-width: 640px)" 
                 srcset="images/hero-tablet.avif" 
                 type="image/avif">
-            
-            <!-- Tablet: WebP -->
             <source 
                 media="(min-width: 640px)" 
                 srcset="images/hero-tablet.webp" 
                 type="image/webp">
-            
-            <!-- Tablet: JPEG -->
             <source 
                 media="(min-width: 640px)" 
                 srcset="images/hero-tablet.jpg" 
                 type="image/jpeg">
 
-            <!-- Mobil: AVIF -->
+            <!-- MOBIL: Alla format för mobil (<640px) -->
+            <!-- OBS! Ingen media query = matchar alla som inte matchat tidigare -->
             <source 
                 srcset="images/hero-mobile.avif" 
                 type="image/avif">
-            
-            <!-- Mobil: WebP -->
             <source 
                 srcset="images/hero-mobile.webp" 
                 type="image/webp">
             
-            <!-- Mobil: JPEG (default fallback för alla) -->
+            <!-- Fallback: JPEG för mobil (fungerar i ALLA webbläsare) -->
             <img 
                 src="images/hero-mobile.jpg" 
                 alt="Responsiv hero-bild"
-                loading="lazy">
+                width="640"
+                height="427"
+                loading="lazy"
+                id="heroImage">
         </picture>
     </div>
 
@@ -112,24 +163,158 @@
         <div class="current-image" id="imageInfo">
             Laddar information...
         </div>
+
+        <div id="missingFilesWarning"></div>
+
+        <div class="explanation">
+            <strong>💡 Så fungerar <code>&lt;picture&gt;</code>:</strong><br>
+            1. Webbläsaren går igenom <code>&lt;source&gt;</code>-elementen uppifrån och ner<br>
+            2. Den testar BÅDE skärmstorlek (media) OCH formatstöd (type)<br>
+            3. Första <code>&lt;source&gt;</code> som matchar BÅDA används<br>
+            4. Om ingen matchar används <code>&lt;img src&gt;</code> (fallback)
+        </div>
     </div>
 
     <script>
-        // Visa vilken bild som faktiskt laddades
-        window.addEventListener('load', () => {
-            const img = document.querySelector('.hero img');
-            const info = document.getElementById('imageInfo');
+        // Lista över alla förväntade bilder
+        const expectedImages = {
+            desktop: ['hero-desktop.avif', 'hero-desktop.webp', 'hero-desktop.jpg'],
+            tablet: ['hero-tablet.avif', 'hero-tablet.webp', 'hero-tablet.jpg'],
+            mobile: ['hero-mobile.avif', 'hero-mobile.webp', 'hero-mobile.jpg']
+        };
+
+        // Funktion för att kontrollera om en bild finns
+        async function checkImageExists(filename) {
+            try {
+                const response = await fetch(`images/${filename}`, { method: 'HEAD' });
+                return response.ok;
+            } catch (error) {
+                return false;
+            }
+        }
+
+        // Kontrollera alla bilder
+        async function checkAllImages() {
+            const missingImages = [];
             
-            info.innerHTML = `
-                <strong>Laddad bild:</strong> ${img.currentSrc.split('/').pop()}<br>
-                <strong>Fönsterbredd:</strong> ${window.innerWidth}px<br>
-                <strong>Bildstorlek:</strong> ${img.naturalWidth} × ${img.naturalHeight}px
-            `;
+            for (const [category, files] of Object.entries(expectedImages)) {
+                for (const file of files) {
+                    const exists = await checkImageExists(file);
+                    if (!exists) {
+                        missingImages.push({ category, file });
+                    }
+                }
+            }
+            
+            return missingImages;
+        }
+
+        // Visa varning för saknade filer
+        function showMissingFilesWarning(missingImages) {
+            if (missingImages.length === 0) return;
+            
+            const warningDiv = document.getElementById('missingFilesWarning');
+            
+            const groupedByCategory = missingImages.reduce((acc, item) => {
+                if (!acc[item.category]) acc[item.category] = [];
+                acc[item.category].push(item.file);
+                return acc;
+            }, {});
+            
+            let html = '<div class="missing-files">';
+            html += '<h3>⚠️ Varning: Följande bilder saknas</h3>';
+            
+            for (const [category, files] of Object.entries(groupedByCategory)) {
+                html += `<strong>${category.toUpperCase()}:</strong><ul>`;
+                files.forEach(file => {
+                    html += `<li><code>images/${file}</code></li>`;
+                });
+                html += '</ul>';
+            }
+            
+            html += '<p style="margin-top: 1rem;"><strong>Fix:</strong> Skapa dessa bilder med Squoosh enligt instruktionerna i Del 1.</p>';
+            html += '</div>';
+            
+            warningDiv.innerHTML = html;
+        }
+
+        // Visa vilken bild som faktiskt laddades
+        window.addEventListener('load', async () => {
+            const img = document.querySelector('#heroImage');
+            const info = document.getElementById('imageInfo');
+            const heroContainer = document.getElementById('heroContainer');
+            
+            // Kontrollera om bilden laddades korrekt
+            img.addEventListener('error', () => {
+                heroContainer.classList.add('error');
+                heroContainer.innerHTML = `
+                    <div class="error-message">
+                        <h3>❌ Bilden kunde inte laddas</h3>
+                        <p>Fallback-bilden <code>images/hero-mobile.jpg</code> saknas!</p>
+                        <p>Skapa denna fil först enligt instruktionerna i Del 1.</p>
+                    </div>
+                `;
+                info.innerHTML = '<span style="color: #cc0000;">❌ Ingen bild laddades - fallback-filen saknas!</span>';
+                info.classList.add('error');
+            });
+
+            // Om bilden laddades, visa info
+            if (img.complete && img.naturalWidth > 0) {
+                displayImageInfo(img, info);
+            } else {
+                img.addEventListener('load', () => {
+                    displayImageInfo(img, info);
+                });
+            }
+
+            // Kontrollera alla bilder i bakgrunden
+            const missingImages = await checkAllImages();
+            showMissingFilesWarning(missingImages);
         });
 
+        function displayImageInfo(img, info) {
+            const fileName = img.currentSrc.split('/').pop();
+            const format = fileName.split('.').pop().toUpperCase();
+            const screenWidth = window.innerWidth;
+            
+            // Avgör vilken enhet baserat på bredd
+            let deviceType = 'Mobil';
+            let expectedSize = '640 × 427';
+            if (screenWidth >= 1024) {
+                deviceType = 'Desktop';
+                expectedSize = '1920 × 1280';
+            } else if (screenWidth >= 640) {
+                deviceType = 'Tablet';
+                expectedSize = '1024 × 683';
+            }
+            
+            // Emoji baserat på format
+            let emoji = '📸';
+            if (format === 'AVIF') emoji = '🚀';
+            if (format === 'WEBP') emoji = '⚡';
+            if (format === 'JPG' || format === 'JPEG') emoji = '📁';
+            
+            // Kontrollera om bildstorleken är rätt
+            const actualSize = `${img.naturalWidth} × ${img.naturalHeight}`;
+            const sizeWarning = actualSize !== expectedSize 
+                ? `<br><span style="color: #ff9800;">⚠️ Förväntad storlek: ${expectedSize}px</span>` 
+                : '';
+            
+            info.innerHTML = `
+                ${emoji} <strong>Laddad bild:</strong> ${fileName}<br>
+                <strong>Format:</strong> ${format}<br>
+                <strong>Enhet:</strong> ${deviceType} (${screenWidth}px)<br>
+                <strong>Bildstorlek:</strong> ${actualSize}px${sizeWarning}
+            `;
+        }
+
         // Uppdatera vid resize
+        let resizeTimer;
         window.addEventListener('resize', () => {
-            location.reload();
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                location.reload();
+            }, 500);
         });
     </script>
 </body>
